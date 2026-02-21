@@ -17,14 +17,19 @@ function ChatAi({problem}) {
     }, [messages]);
 
     const onSubmit = async (data) => {
-        
-        setMessages(prev => [...prev, { role: 'user', parts:[{text: data.message}] }]);
+        const trimmedMessage = data.message?.trim();
+        if (!trimmedMessage || !problem) {
+            return;
+        }
+
+        const nextMessages = [...messages, { role: 'user', parts:[{text: trimmedMessage}] }];
+        setMessages(nextMessages);
         reset();
 
         try {
             
             const response = await axiosClient.post("/ai/chat", {
-                messages:messages,
+                messages: nextMessages,
                 title:problem.title,
                 description:problem.description,
                 testCases: problem.visibleTestCases,
@@ -38,9 +43,13 @@ function ChatAi({problem}) {
             }]);
         } catch (error) {
             console.error("API Error:", error);
+            const errorMessage =
+                error.response?.data?.message ||
+                error.response?.data ||
+                "Error  Chatbot";
             setMessages(prev => [...prev, { 
                 role: 'model', 
-                parts:[{text: "Error  Chatbot"}]
+                parts:[{text: errorMessage}]
             }]);
         }
     };
